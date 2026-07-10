@@ -42,6 +42,14 @@
       ]
     },
     {
+      "id": "docker",
+      "name": "🐳 Docker (colima)",
+      "services": [
+        {"label": "colima", "kind": "colima", "name": "Colima 虚拟机 (Docker 引擎)", "ports": []},
+        {"label": "compose:screening2026", "kind": "compose", "dir": "/Users/mac/screening2026-runtime/screening2026", "name": "Screening2026 容器版 (backend+worker+preview)", "ports": [8000, 8788]}
+      ]
+    },
+    {
       "id": "misc",
       "name": "🔗 隧道 / 其他",
       "services": [

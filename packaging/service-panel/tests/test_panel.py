@@ -54,6 +54,35 @@ class TestParsers(unittest.TestCase):
         self.assertFalse(panel.port_open(1))  # port 1 必然关闭
 
 
+COMPOSE_PS_TWO_UP_ONE_EXITED = (
+    '{"Name":"screening2026-backend-1","State":"running"}\n'
+    '{"Name":"screening2026-worker-1","State":"exited"}\n'
+    '{"Name":"screening2026-preview-1","State":"running"}\n'
+)
+
+
+class TestDockerParsers(unittest.TestCase):
+    def test_parse_compose_ps_counts(self):
+        n = panel.parse_compose_ps(COMPOSE_PS_TWO_UP_ONE_EXITED)
+        self.assertEqual(n, {"total": 3, "running": 2})
+
+    def test_parse_compose_ps_empty(self):
+        self.assertEqual(panel.parse_compose_ps(""), {"total": 0, "running": 0})
+
+    def test_registry_docker_entries(self):
+        colima = panel.registry_entry("colima")
+        self.assertEqual(colima["kind"], "colima")
+        comp = panel.registry_entry("compose:screening2026")
+        self.assertEqual(comp["kind"], "compose")
+        self.assertTrue(os.path.isdir(comp["dir"]))
+
+    def test_autostart_rejected_for_docker_kinds(self):
+        with self.assertRaises(ValueError):
+            panel.svc_set_autostart("colima", True)
+        with self.assertRaises(ValueError):
+            panel.svc_set_autostart("compose:screening2026", False)
+
+
 class TestActions(unittest.TestCase):
     def test_action_rejects_unknown_label(self):
         with self.assertRaises(ValueError):

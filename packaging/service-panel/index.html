@@ -43,14 +43,14 @@ async function refresh(){
     for(const s of c.services){
       h += `<tr>
         <td><span class="dot ${s.state}"></span></td>
-        <td><b>${s.name}</b><br><span style="color:#777;font-size:.8em">${s.label}</span></td>
+        <td><b>${s.name}</b>${s.containers?` <span class="ports">(${s.containers})</span>`:''}<br><span style="color:#777;font-size:.8em">${s.label}</span></td>
         <td class="ports">${(s.ports||[]).map(p=>s.ports_open.includes(p)?`:${p}✓`:`:${p}`).join(' ')}</td>
         <td class="pub">${s.public||''}</td>
         <td>${s.state==='running'
               ? `<button onclick="stop('${s.label}')">停止</button>`
               : `<button onclick="start('${s.label}')">启动</button>`}</td>
-        <td><label><input type="checkbox" ${s.autostart?'checked':''}
-              onchange="auto('${s.label}',this.checked)">自启</label></td>
+        <td>${s.kind==='colima'||s.kind==='compose'?'':`<label><input type="checkbox" ${s.autostart?'checked':''}
+              onchange="auto('${s.label}',this.checked)">自启</label>`}</td>
         <td><button onclick="showLogs('${s.label}')">日志</button></td></tr>`;
     }
     h += '</table>';
