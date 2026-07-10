@@ -21,5 +21,38 @@ class TestRegistry(unittest.TestCase):
         self.assertFalse(panel.is_allowed("com.evil.injected"))
 
 
+PRINT_DISABLED_SAMPLE = '''disabled services = {
+\t"app.ourworlds.play-web" => disabled
+\t"homebrew.mxcl.ollama" => enabled
+\t"legacy.example" => true
+}
+'''
+LIST_RUNNING = '{\n\t"PID" = 2996;\n\t"LastExitStatus" = 0;\n}'
+LIST_CRASHED = '{\n\t"LastExitStatus" = 256;\n}'
+
+
+class TestParsers(unittest.TestCase):
+    def test_parse_disabled_set(self):
+        d = panel.parse_disabled(PRINT_DISABLED_SAMPLE)
+        self.assertTrue(d["app.ourworlds.play-web"])
+        self.assertFalse(d["homebrew.mxcl.ollama"])
+        self.assertTrue(d["legacy.example"])  # 旧版 true/false 格式
+
+    def test_parse_list_running(self):
+        st = panel.parse_launchctl_list(0, LIST_RUNNING)
+        self.assertEqual(st, {"state": "running", "pid": 2996})
+
+    def test_parse_list_crashed(self):
+        st = panel.parse_launchctl_list(0, LIST_CRASHED)
+        self.assertEqual(st, {"state": "error", "pid": None})
+
+    def test_parse_list_not_loaded(self):
+        st = panel.parse_launchctl_list(113, "")
+        self.assertEqual(st, {"state": "stopped", "pid": None})
+
+    def test_port_probe_closed(self):
+        self.assertFalse(panel.port_open(1))  # port 1 必然关闭
+
+
 if __name__ == "__main__":
     unittest.main()
