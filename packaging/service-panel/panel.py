@@ -164,6 +164,10 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if self.path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
         self._json({"error": "not found"}, 404)
 
     def do_POST(self):
