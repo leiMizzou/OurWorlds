@@ -5,6 +5,9 @@ import os
 import re
 import socket
 import subprocess
+import sys
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 REGISTRY_PATH = os.path.join(BASE_DIR, "services.json")
@@ -129,3 +132,63 @@ def full_status():
             svc.update(service_status(svc["label"], disabled))
             svc["ports_open"] = [p for p in svc.get("ports", []) if port_open(p)]
     return reg
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):  # 静默访问日志
+        pass
+
+    def _json(self, obj, code=200):
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/api/status":
+            return self._json(full_status())
+        if self.path.startswith("/api/logs?label="):
+            label = urllib.parse.unquote(self.path.split("=", 1)[1])
+            try:
+                return self._json(svc_logs(label))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+        if self.path == "/":
+            with open(os.path.join(BASE_DIR, "index.html"), "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self._json({"error": "not found"}, 404)
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0))
+        try:
+            payload = json.loads(self.rfile.read(n) or b"{}")
+            label = payload.get("label", "")
+            if self.path == "/api/start":
+                svc_start(label)
+            elif self.path == "/api/stop":
+                svc_stop(label)
+            elif self.path == "/api/autostart":
+                svc_set_autostart(label, bool(payload.get("enabled")))
+            else:
+                return self._json({"error": "not found"}, 404)
+            return self._json({"ok": True})
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+
+
+def make_server(port=8100):
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8100
+    print(f"service-panel on http://127.0.0.1:{port}")
+    make_server(port).serve_forever()

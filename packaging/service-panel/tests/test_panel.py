@@ -75,5 +75,40 @@ class TestActions(unittest.TestCase):
         self.assertEqual(panel.tail_lines(f.name, 3), ["97", "98", "99"])
 
 
+class TestHTTP(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import threading
+        cls.srv = panel.make_server(port=0)  # 0 = 随机端口
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def _get(self, path):
+        import urllib.request
+        return urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=10)
+
+    def test_status_endpoint(self):
+        data = json.loads(self._get("/api/status").read())
+        self.assertIn("categories", data)
+
+    def test_index_served(self):
+        self.assertIn(b"service-panel", self._get("/").read())
+
+    def test_action_bad_label_400(self):
+        import urllib.error
+        import urllib.request
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/api/start",
+            data=json.dumps({"label": "com.evil.x"}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(req, timeout=10)
+        self.assertEqual(cm.exception.code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()

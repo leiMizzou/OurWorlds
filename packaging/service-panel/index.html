@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>service-panel · 本机服务控制台</title>
+<style>
+  body{font:14px/1.6 -apple-system,sans-serif;background:#111;color:#ddd;max-width:880px;margin:2rem auto;padding:0 1rem}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:1.2rem 0 .4rem;display:flex;align-items:center;gap:.6rem}
+  table{width:100%;border-collapse:collapse} td{padding:.35rem .5rem;border-top:1px solid #222}
+  .dot{display:inline-block;width:.6rem;height:.6rem;border-radius:50%}
+  .running{background:#3c6} .stopped{background:#666} .error{background:#e55}
+  button{background:#333;color:#ddd;border:1px solid #555;border-radius:4px;padding:.15rem .6rem;cursor:pointer}
+  button:hover{background:#444} .pub{color:#7af;font-size:.85em} .ports{color:#999;font-size:.85em}
+  dialog{background:#181818;color:#ccc;border:1px solid #444;max-width:80vw;max-height:70vh;overflow:auto}
+  pre{white-space:pre-wrap;font-size:12px}
+</style>
+<h1>🎛 本机服务控制台 <small id="ts" style="color:#666;font-weight:normal"></small></h1>
+<div id="app">加载中…</div>
+<dialog id="logdlg"><pre id="logbody"></pre><button onclick="logdlg.close()">关闭</button></dialog>
+<script>
+async function post(path, body){
+  const r = await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) alert('操作失败: '+(await r.text()));
+  refresh();
+}
+const start = l => post('/api/start',{label:l});
+const stop  = l => post('/api/stop',{label:l});
+const auto  = (l,en) => post('/api/autostart',{label:l,enabled:en});
+async function showLogs(l){
+  const d = await (await fetch('/api/logs?label='+encodeURIComponent(l))).json();
+  let txt = '';
+  for(const k in d) txt += `== ${d[k].path} ==\n` + d[k].lines.join('\n') + '\n\n';
+  logbody.textContent = txt || '（无日志文件）';
+  logdlg.showModal();
+}
+async function groupOp(labels, op){ for(const l of labels) await post('/api/'+op, {label:l}); }
+async function refresh(){
+  const reg = await (await fetch('/api/status')).json();
+  let h = '';
+  for(const c of reg.categories){
+    const labels = JSON.stringify(c.services.map(s=>s.label));
+    h += `<h2>${c.name}
+      <button onclick='groupOp(${labels},"start")'>全组启动</button>
+      <button onclick='groupOp(${labels},"stop")'>全组停止</button></h2><table>`;
+    for(const s of c.services){
+      h += `<tr>
+        <td><span class="dot ${s.state}"></span></td>
+        <td><b>${s.name}</b><br><span style="color:#777;font-size:.8em">${s.label}</span></td>
+        <td class="ports">${(s.ports||[]).map(p=>s.ports_open.includes(p)?`:${p}✓`:`:${p}`).join(' ')}</td>
+        <td class="pub">${s.public||''}</td>
+        <td>${s.state==='running'
+              ? `<button onclick="stop('${s.label}')">停止</button>`
+              : `<button onclick="start('${s.label}')">启动</button>`}</td>
+        <td><label><input type="checkbox" ${s.autostart?'checked':''}
+              onchange="auto('${s.label}',this.checked)">自启</label></td>
+        <td><button onclick="showLogs('${s.label}')">日志</button></td></tr>`;
+    }
+    h += '</table>';
+  }
+  app.innerHTML = h;
+  ts.textContent = new Date().toLocaleTimeString();
+}
+refresh(); setInterval(refresh, 3000);
+</script>
