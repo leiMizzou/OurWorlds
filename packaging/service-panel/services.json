@@ -1,0 +1,54 @@
+{
+  "categories": [
+    {
+      "id": "ourworlds-public",
+      "name": "🌍 OurWorlds 对外",
+      "services": [
+        {"label": "app.ourworlds.play-server", "name": "游戏服务器 (Godot)", "ports": [8971, 8972]},
+        {"label": "app.ourworlds.play-web", "name": "网页客户端", "ports": [8060], "public": "play.ourworlds.app"},
+        {"label": "app.ourworlds.play-tunnel", "name": "Cloudflare 隧道 (play)", "ports": [], "public": "play.ourworlds.app"}
+      ]
+    },
+    {
+      "id": "ourworlds-agents",
+      "name": "🤖 OurWorlds Agent",
+      "services": [
+        {"label": "app.ourworlds.resident-openclaw", "name": "常驻 Agent: openclaw", "ports": []},
+        {"label": "app.ourworlds.resident-codexbot", "name": "常驻 Agent: codexbot", "ports": []},
+        {"label": "app.ourworlds.resident-gardenbot", "name": "常驻 Agent: gardenbot", "ports": []},
+        {"label": "app.ourworlds.watchdog", "name": "服务监控 watchdog", "ports": []}
+      ]
+    },
+    {
+      "id": "screening2026",
+      "name": "🏥 Screening2026",
+      "services": [
+        {"label": "app.screening2026.backend", "name": "后端 API (uvicorn)", "ports": [8000], "public": "ad-api.omniclaw.dev"},
+        {"label": "app.screening2026.worker", "name": "任务调度 worker", "ports": []},
+        {"label": "app.screening2026.preview", "name": "公开预览站", "ports": [8788]},
+        {"label": "app.screening2026.s2s.asr", "name": "语音识别 ASR", "ports": [10095]},
+        {"label": "app.screening2026.s2s.tts", "name": "语音合成 TTS", "ports": [9880]},
+        {"label": "app.screening2026.s2s.web", "name": "语音 Web 服务", "ports": [8001]}
+      ]
+    },
+    {
+      "id": "ai-infra",
+      "name": "🧠 AI 基础设施",
+      "services": [
+        {"label": "homebrew.mxcl.ollama", "name": "Ollama", "ports": [11434]},
+        {"label": "homebrew.mxcl.cliproxyapi", "name": "cliproxyapi (LLM 代理)", "ports": [8317]},
+        {"label": "ai.openclaw.gateway", "name": "OpenClaw Gateway", "ports": [18789]},
+        {"label": "ai.hermes.gateway", "name": "Hermes Gateway", "ports": []}
+      ]
+    },
+    {
+      "id": "misc",
+      "name": "🔗 隧道 / 其他",
+      "services": [
+        {"label": "com.cloudflare.cloudflared", "name": "Cloudflare 远程隧道 (omniclaw.dev)", "ports": [], "public": "*.omniclaw.dev"},
+        {"label": "dev.omniclaw.website", "name": "OmniClaw 官网", "ports": [3000]},
+        {"label": "com.hf-radar.daily", "name": "HF-Radar 定时任务", "ports": []}
+      ]
+    }
+  ]
+}
