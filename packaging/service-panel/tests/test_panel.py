@@ -54,5 +54,26 @@ class TestParsers(unittest.TestCase):
         self.assertFalse(panel.port_open(1))  # port 1 必然关闭
 
 
+class TestActions(unittest.TestCase):
+    def test_action_rejects_unknown_label(self):
+        with self.assertRaises(ValueError):
+            panel.svc_start("com.evil.injected")
+        with self.assertRaises(ValueError):
+            panel.svc_stop("com.evil.injected")
+        with self.assertRaises(ValueError):
+            panel.svc_set_autostart("com.evil.injected", True)
+
+    def test_plist_path(self):
+        self.assertEqual(
+            panel.plist_path("app.ourworlds.play-web"),
+            os.path.expanduser("~/Library/LaunchAgents/app.ourworlds.play-web.plist"))
+
+    def test_tail_lines(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
+            f.write("\n".join(str(i) for i in range(100)))
+        self.assertEqual(panel.tail_lines(f.name, 3), ["97", "98", "99"])
+
+
 if __name__ == "__main__":
     unittest.main()

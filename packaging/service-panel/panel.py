@@ -69,6 +69,58 @@ def service_status(label, disabled_map):
     return st
 
 
+def plist_path(label):
+    return os.path.join(LAUNCH_AGENTS_DIR, label + ".plist")
+
+
+def _require_allowed(label):
+    if not is_allowed(label):
+        raise ValueError(f"label not in registry: {label}")
+
+
+def svc_start(label):
+    """enable → bootstrap →（已加载则 kickstart）；若自启为关，随后再 disable 保持语义。"""
+    _require_allowed(label)
+    was_disabled = get_disabled_map().get(label, False)
+    _run("launchctl", "enable", f"gui/{UID}/{label}")
+    boot = _run("launchctl", "bootstrap", f"gui/{UID}", plist_path(label))
+    if boot.returncode != 0:  # already bootstrapped → 直接拉起
+        _run("launchctl", "kickstart", f"gui/{UID}/{label}")
+    if was_disabled:
+        _run("launchctl", "disable", f"gui/{UID}/{label}")
+
+
+def svc_stop(label):
+    _require_allowed(label)
+    _run("launchctl", "bootout", f"gui/{UID}/{label}")
+
+
+def svc_set_autostart(label, enabled):
+    _require_allowed(label)
+    verb = "enable" if enabled else "disable"
+    _run("launchctl", verb, f"gui/{UID}/{label}")
+
+
+def tail_lines(path, n=50):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().splitlines()[-n:]
+    except OSError:
+        return []
+
+
+def svc_logs(label, n=50):
+    """从服务 plist 读取 StandardOutPath/StandardErrorPath 并 tail。"""
+    _require_allowed(label)
+    logs = {}
+    for key in ("StandardOutPath", "StandardErrorPath"):
+        p = _run("plutil", "-extract", key, "raw", "-o", "-", plist_path(label))
+        if p.returncode == 0 and p.stdout.strip():
+            path = p.stdout.strip()
+            logs[key] = {"path": path, "lines": tail_lines(path, n)}
+    return logs
+
+
 def full_status():
     reg = load_registry()
     disabled = get_disabled_map()
