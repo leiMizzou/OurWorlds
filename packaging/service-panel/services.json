@@ -45,7 +45,7 @@
       "id": "misc",
       "name": "🔗 隧道 / 其他",
       "services": [
-        {"label": "com.cloudflare.cloudflared", "name": "Cloudflare 远程隧道 (omniclaw.dev)", "ports": [], "public": "*.omniclaw.dev"},
+        {"label": "com.cloudflare.cloudflared", "name": "Cloudflare 远程隧道 (dashboard 管理)", "ports": [], "public": "api/app/screening.ourworlds.app"},
         {"label": "dev.omniclaw.website", "name": "OmniClaw 官网", "ports": [3000]},
         {"label": "com.hf-radar.daily", "name": "HF-Radar 定时任务", "ports": []}
       ]
