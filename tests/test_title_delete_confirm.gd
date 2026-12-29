@@ -3,7 +3,6 @@ extends SceneTree
 #   godot --headless --path <项目> --script res://tests/test_title_delete_confirm.gd
 
 const TitleScreen = preload("res://scripts/TitleScreen.gd")
-const Locale = preload("res://scripts/Locale.gd")
 
 var _screen: TitleScreen
 var _f := 0
@@ -21,12 +20,10 @@ func check(cond: bool, msg: String) -> void:
 func _process(_delta: float) -> bool:
 	_f += 1
 	if _f == 1:
-		# 直接构造 TitleScreen（不经 Main.tscn）时不会注入 Locale 自动加载；
-		# 手动种一个 /root/Locale（固定 zh）让界面 _loc() 找到它，断言对照同一文案表。
-		_loc = Locale.new()
-		_loc.name = "Locale"
-		root.add_child(_loc)
-		_loc.load_strings()
+		# 界面读的是 /root/Locale 自动加载；直接把它固定为 zh（再 add 一个同名节点会被改名，界面看不到）。
+		# 设置写到测试专用路径，避免 set_language 落盘到玩家真实设置。
+		OS.set_environment("VC_SETTINGS_PATH", "user://tests/title_delete_confirm/settings.json")
+		_loc = root.get_node("Locale")
 		_loc.set_language("zh")
 		_screen = TitleScreen.new()
 		root.add_child(_screen)

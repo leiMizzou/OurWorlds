@@ -2,6 +2,7 @@ extends SceneTree
 # 验证拍照/沉浸模式会隐藏 HUD 和建造叠层，恢复后不影响正常交互：
 #   godot --headless --path <项目> --script res://tests/test_photo_mode.gd
 
+const GameSettings = preload("res://scripts/GameSettings.gd")
 var _f := 0
 var _main = null
 var failed := 0
@@ -19,6 +20,8 @@ func _process(_delta: float) -> bool:
 		OS.set_environment("VC_NO_SAVE", "1")
 		OS.set_environment("VC_SKIP_TITLE", "1")
 		OS.set_environment("VC_SETTINGS_PATH", "user://tests/photo_mode/settings.json")
+		# 预置 language=zh，使断言里的中文文案不受运行机 OS 语言影响（确定性回归）。
+		_seed_language("zh")
 		_main = load("res://scenes/Main.tscn").instantiate()
 		root.add_child(_main)
 	elif _f == 35:
@@ -87,3 +90,9 @@ func _process(_delta: float) -> bool:
 			printerr("❌ ", failed, " 个拍照模式测试失败")
 		return true
 	return false
+
+# 写入仅含 language 的设置文件；Main 启动会据此把界面语言定为该语言。
+func _seed_language(lang: String) -> void:
+	var settings := GameSettings.load_settings()
+	settings["language"] = lang
+	GameSettings.save_settings(settings)
