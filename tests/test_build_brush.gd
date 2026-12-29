@@ -2,6 +2,7 @@ extends SceneTree
 # 验证创造模式 3x3 建造画笔：批量放置、预览和整组撤销。
 #   godot --headless --path <项目> --script res://tests/test_build_brush.gd
 
+const GameSettings = preload("res://scripts/GameSettings.gd")
 const BlockLibrary = preload("res://scripts/BlockLibrary.gd")
 
 var _f := 0
@@ -25,6 +26,8 @@ func _process(_delta: float) -> bool:
 		OS.set_environment("VC_NO_SAVE", "1")
 		OS.set_environment("VC_SKIP_TITLE", "1")
 		OS.set_environment("VC_SETTINGS_PATH", "user://tests/build_brush/settings.json")
+		# 预置 language=zh，使断言里的中文文案不受运行机 OS 语言影响（确定性回归）。
+		_seed_language("zh")
 		_main = load("res://scenes/Main.tscn").instantiate()
 		root.add_child(_main)
 	elif _f == 35:
@@ -136,3 +139,9 @@ func _unchanged_empty_except(cells: Array, blocked: Vector3i) -> bool:
 		if _main.world.get_block(c.x, c.y, c.z) != BlockLibrary.AIR:
 			return false
 	return true
+
+# 写入仅含 language 的设置文件；Main 启动会据此把界面语言定为该语言。
+func _seed_language(lang: String) -> void:
+	var settings := GameSettings.load_settings()
+	settings["language"] = lang
+	GameSettings.save_settings(settings)

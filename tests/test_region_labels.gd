@@ -2,6 +2,7 @@ extends SceneTree
 # 验证地形区域标签稳定、可区分，并能同步到 HUD：
 #   godot --headless --path <项目> --script res://tests/test_region_labels.gd
 
+const GameSettings = preload("res://scripts/GameSettings.gd")
 const BlockLibrary = preload("res://scripts/BlockLibrary.gd")
 const WorldGenerator = preload("res://scripts/WorldGenerator.gd")
 
@@ -35,6 +36,8 @@ func _process(_delta: float) -> bool:
 		OS.set_environment("VC_NO_SAVE", "1")
 		OS.set_environment("VC_SKIP_TITLE", "1")
 		OS.set_environment("VC_SETTINGS_PATH", "user://tests/region_labels/settings.json")
+		# 预置 language=zh，使断言里的中文文案不受运行机 OS 语言影响（确定性回归）。
+		_seed_language("zh")
 		_main = load("res://scenes/Main.tscn").instantiate()
 		root.add_child(_main)
 	elif _f == 36:
@@ -104,3 +107,9 @@ func _find_different_region(world, start: Vector3, old_label: String) -> Vector3
 					continue
 				return Vector3(x + 0.5, world.surface_y(x, z) + 3.0, z + 0.5)
 	return start + Vector3(96, 0, 0)
+
+# 写入仅含 language 的设置文件；Main 启动会据此把界面语言定为该语言。
+func _seed_language(lang: String) -> void:
+	var settings := GameSettings.load_settings()
+	settings["language"] = lang
+	GameSettings.save_settings(settings)
